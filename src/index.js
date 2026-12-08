@@ -101,7 +101,12 @@ export default {
     }
 
     const clientKey = request.headers.get("CF-Connecting-IP") || "unknown";
-    const { success } = await env.CONTACT_RATE_LIMITER.limit({ key: `contact:${clientKey}` });
+    let success;
+    try {
+      ({ success } = await env.CONTACT_RATE_LIMITER.limit({ key: `contact:${clientKey}` }));
+    } catch {
+      return json({ error: "Contacto temporalmente indispoñible" }, 503, origin);
+    }
 
     if (!success) {
       return new Response(JSON.stringify({ error: "Demasiadas solicitudes" }), {
